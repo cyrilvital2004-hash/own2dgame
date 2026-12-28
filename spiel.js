@@ -107,7 +107,7 @@ function ton(art) {
   } catch (e) {}
 }
 const wahl = { f: [0, 1, 2, 3], dran: 0, fertig: [false, false, false, false] };
-const N = { lobby: null, raum: null, rolle: null, gegen: null, name: '', fname: '', z: { s: 0, h: 0, x: 0, c: 0, n: 0, a: 0, u: 0 }, fern: {}, ev: [], evNr: 0, evAlt: -1, nr: 0, weg: 0, sl: [], ich: 0, pc: true, na: [], fernM: [], eAltM: [], wegM: {} };
+const N = { qs: [], tick: 0, lobby: null, raum: null, rolle: null, gegen: null, name: '', fname: '', z: { s: 0, h: 0, x: 0, c: 0, n: 0, a: 0, u: 0 }, fern: {}, ev: [], evNr: 0, evAlt: -1, nr: 0, weg: 0, sl: [], ich: 0, pc: true, na: [], fernM: [], eAltM: [], wegM: {} };
 try { N.name = (localStorage.getItem('own2d-name') || '').slice(0, 12); } catch (e) {}
 // ---------- Eingabe ----------
 const taste = [{}, {}, {}, {}], kante = [{}, {}, {}, {}];
@@ -1529,7 +1529,7 @@ async function verbinde(code, rolle, viele) {
 }
 const tasten4 = i => [taste[0].l ? 1 : 0, taste[0].r ? 1 : 0, taste[0].b ? 1 : 0, taste[0].s ? 1 : 0, N.z.s, N.z.h, N.z.x, N.z.n, N.z.a, N.z.c, N.z.u, ...(F[i]?.z === 'turm' && F[i].t > 6 ? [Math.round(F[i].zx), Math.round(F[i].zy)] : F[i]?.geld > 0 ? [Math.round(joy.x * 100), Math.round(joy.y * 100), taste[0].h ? 1 : 0] : F[i]?.k.spray ? [0, 0, taste[0].h ? 1 : 0] : [])];
 function netzSelbst4() {
-  if (N.rolle === 'g') { N.raum.presence({ r: 'g', n: N.name || 'Gast', f: wahl.f[wahl.dran], b: wahl.fertig[wahl.dran], sz: szene, e: tasten4(N.ich) }).catch(() => {}); return; }
+  if (N.rolle === 'g') { N.raum.presence({ r: 'g', n: N.name || 'Gast', f: wahl.f[wahl.dran], b: wahl.fertig[wahl.dran], sz: szene, e: tasten4(N.ich), q: N.tick }).catch(() => {}); return; }
   N.raum.presence({ r: 'h', m: 4, n: N.name || 'Spieler 1', sz: szene, sl: N.sl, fa: wahl.f.slice(0, ANZ), fb: wahl.fertig.slice(0, ANZ), na: Array.from({ length: ANZ }, (_, i) => bots[i] ? '' : namen(i)), bo: bots.map(b => b ? 1 : 0) }).catch(() => {});
   const offen = szene === 'wahl' && N.sl.length < 3; N.lobby?.presence({ offen: offen ? N.code : null, name: offen ? N.name || 'Spieler 1' : null, m: 4, an: 1 + N.sl.length }).catch(() => {});
 }
@@ -1543,7 +1543,7 @@ function netzHost4() {                                  // Gastgeber: Plaetze, F
     if (neu) { platzieren(); if (szene === 'wahl') { runde(); wahlZeigen(); } netzSelbst(); }
   }
   N.sl.forEach((id, i) => {
-    const p = per.get(id), n = i + 1; if (!p) { N.wegM[id] ||= Date.now(); if (szene === 'kampf' && !bots[n] && Date.now() - N.wegM[id] > 4000) { bots[n] = true; taste[n] = {}; netzSelbst(); hud(); } return; }
+    const p = per.get(id), n = i + 1; schrittVon(n, p); if (!p) { N.wegM[id] ||= Date.now(); if (szene === 'kampf' && !bots[n] && Date.now() - N.wegM[id] > 4000) { bots[n] = true; taste[n] = {}; netzSelbst(); hud(); } return; }
     delete N.wegM[id]; if (!Array.isArray(p.e)) return; const e = p.e.map(v => Number(v) || 0), a = N.eAltM[n]; N.fernM[n] = { l: !!e[0], r: !!e[1], b: !!e[2], s: !!e[3], zx: e[11], zy: e[12], h: !!e[13] };
     if (a) [['s', 4], ['h', 5], ['x', 6], ['c', 9], ['u', 10]].forEach(([k, j]) => { if (e[j] > a[j]) kante[n][k] = 7; }); N.eAltM[n] = e;
   });
@@ -1560,7 +1560,7 @@ function netzGast4() {
 }
 function netzSelbst() {
   if (!N.raum) return; if (ffa) return netzSelbst4(); const me = N.rolle === 'g' ? 1 : 0;
-  N.raum.presence({ r: N.rolle, n: N.name || 'Spieler ' + (me + 1), f: wahl.f[me], b: wahl.fertig[me], sz: szene, gegen: N.rolle === 'h' ? N.gegen : null, e: N.rolle === 'g' ? tasten4(1) : null }).catch(() => {});
+  N.raum.presence({ r: N.rolle, n: N.name || 'Spieler ' + (me + 1), f: wahl.f[me], b: wahl.fertig[me], sz: szene, gegen: N.rolle === 'h' ? N.gegen : null, e: N.rolle === 'g' ? tasten4(1) : null, q: N.rolle === 'g' ? N.tick : null }).catch(() => {});
 }
 function netzNeu() {
   if (!N.raum) return; if (ffa) return N.rolle === 'h' ? netzHost4() : netzGast4(); const alle = N.raum.peers(), ich = alle.find(p => p.sameTab), ander = N.rolle === 'h' ? 'g' : 'h';
@@ -1580,24 +1580,65 @@ function netzNeu() {
     else if (p.sz === 'wahl' && szene === 'kampf') zurWahl();
     if (szene === 'kampf' && p.s && typeof p.s === 'object' && p.s.nr !== N.alt?.nr) N.alt = p.s;
   } else if (Array.isArray(p.e)) {
+    schrittVon(1, p);
     const e = p.e.map(v => Number(v) || 0), a = N.eAlt; N.fern = { l: !!e[0], r: !!e[1], b: !!e[2], s: !!e[3], zx: e[11], zy: e[12], h: !!e[13] };
     if (a) { ['s', 'h', 'x'].forEach((k, i) => { if (e[4 + i] > a[4 + i]) kante[1][k] = 7; }); if (e[9] > a[9]) kante[1].c = 7; if (e[10] > a[10]) kante[1].u = 7; if (szene === 'kampf') { if (e[7] > a[7]) nochmal('n'); else if (e[8] > a[8]) nochmal('a'); } }
     N.eAlt = e;
   }
   if (szene === 'wahl') { if (wahl.f[o] !== f || !F[o]) { wahl.f[o] = f; F[o] = figur(o, o ? 682 : 470, o ? -1 : 1); } wahl.fertig[o] = p.b === true && p.sz === 'wahl'; wahlZeigen(); hud(); hostStart(); }
 }
+function schrittVon(n, p) { if (Number.isInteger(p?.q) && p.q !== N.qs[n]?.[0]) N.qs[n] = [p.q, 0]; }
 function hostStart() { if (N.rolle === 'h' && N.gegen && szene === 'wahl' && wahl.fertig[0] && wahl.fertig[1]) kampf(); }
 function hostEingabe() { if (ffa) { for (let i = 1; i < ANZ; i++) taste[i] = bots[i] ? {} : N.fernM[i] || {}; } else taste[1] = N.fern; }
 function hostSenden() {
-  if (++N.nr % 2 || !N.raum) return; const q = v => Math.round(v * 10) / 10;
-  N.raum.presence({ s: { nr: N.nr, p: phase, ph, pk: punkte, a: ansage, st: stopp, w: q(wackel), ev: N.ev, f: F.map(f => [q(f.x), q(f.y), f.dir, f.z, f.t, q(f.hp), q(f.vy), q(f.gr), f.weg ? 1 : 0, f.warte, f.schild, Math.ceil(f.slade / 10), f.salto, f.stoss, Math.ceil(f.ulti / 30), ...(spaeht(f) ? [f.spaeh, Math.round(f.zx), Math.round(f.zy), f.sch, f.kt, Math.round(f.kx), Math.round(f.ky)] : [])]), k: kreiden.map(e => [q(e.x), q(e.y), q(e.vx), e.c, q(e.vy || 0), ...(e.c === 8 ? [e.t] : [])]), ...(krebse.length ? { kr: krebse.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.z, q(e.vx), e.vy, e.an, e.pl, e.t]) } : {}), ...(F.some(f => f.k.spray) ? { sf: F.map(f => f.farbe), sk: F.map(f => Math.round(f.tank / 2)) } : {}), ...(F.some(f => f.belei || f.blase) ? { pb: F.map(f => [f.belei, f.blase, f.sp]) } : {}), ...(F.some(f => f.geld) ? { gd: F.map(f => [f.geld, f.fpause, f.gw]) } : {}), ...(F.some(f => f.holo) ? { ho: F.map(f => f.holo ? [f.holo, f.ha[0], f.ha[1], f.hs] : 0) } : {}), ...(F.some(f => f.regen) ? { rg: F.map(f => f.regen) } : {}) } }).catch(() => {});
+  if (!stopp) for (const q of N.qs) if (q) q[1]++;
+  if (++N.nr % 2 || !N.raum) return; const q = v => Math.round(v * 10) / 10, c = v => Math.round(v * 100) / 100;
+  N.raum.presence({ s: { vg: F.map(f => N.qs[f.nr] ? [...N.qs[f.nr], c(f.x), c(f.y), c(f.vx), c(f.vy), f.luft ? 1 : 0, f.antritt || 0, f.spr || 0, f.coyote || 0, f.durch || 0] : 0), et: [E.tempo, E.sprung], nr: N.nr, p: phase, ph, pk: punkte, a: ansage, st: stopp, w: q(wackel), ev: N.ev, f: F.map(f => [q(f.x), q(f.y), f.dir, f.z, f.t, q(f.hp), q(f.vy), q(f.gr), f.weg ? 1 : 0, f.warte, f.schild, Math.ceil(f.slade / 10), f.salto, f.stoss, Math.ceil(f.ulti / 30), ...(spaeht(f) ? [f.spaeh, Math.round(f.zx), Math.round(f.zy), f.sch, f.kt, Math.round(f.kx), Math.round(f.ky)] : [])]), k: kreiden.map(e => [q(e.x), q(e.y), q(e.vx), e.c, q(e.vy || 0), ...(e.c === 8 ? [e.t] : [])]), ...(krebse.length ? { kr: krebse.map(e => [e.id, Math.round(e.x), Math.round(e.y), e.z, q(e.vx), e.vy, e.an, e.pl, e.t]) } : {}), ...(F.some(f => f.k.spray) ? { sf: F.map(f => f.farbe), sk: F.map(f => Math.round(f.tank / 2)) } : {}), ...(F.some(f => f.belei || f.blase) ? { pb: F.map(f => [f.belei, f.blase, f.sp]) } : {}), ...(F.some(f => f.geld) ? { gd: F.map(f => [f.geld, f.fpause, f.gw]) } : {}), ...(F.some(f => f.holo) ? { ho: F.map(f => f.holo ? [f.holo, f.ha[0], f.ha[1], f.hs] : 0) } : {}), ...(F.some(f => f.regen) ? { rg: F.map(f => f.regen) } : {}) } }).catch(() => {});
+}
+// Vorhersage beim Gast: Laufen, Springen und Ducken der eigenen Figur rechnet er sofort selbst. Jede Meldung des Gastgebers sagt, bis zu welchem
+// Schritt dessen Stand reicht. Von dort rechnet der Gast mit seinen gemerkten Tasten bis jetzt nach und gleicht den Rest weich aus.
+const V = { b: null, t: [], neu: [], s: 0, dx: 0, dy: 0, aus: 0 };
+function vorEingabe() {
+  N.tick++; const h = N.z.s !== V.s; V.s = N.z.s; V.t[N.tick % 64] = { n: N.tick, l: !!taste[0].l, r: !!taste[0].r, b: !!taste[0].b, s: !!taste[0].s, h }; while (V.neu.length && V.neu[0] < N.tick - 60) V.neu.shift();
+}
+function vorSchritt(b, i, f) {
+  const r = i.r - i.l, voll = V.tempo * f.k.tempo * (1 - .15 * krebse.filter(q => q.an === f.nr).length); if (i.h) b.js = 7;
+  for (const n of ['antritt', 'durch']) if (b[n] > 0) b[n]--;
+  const block = i.b && !b.luft; if (!block && r) { if (!b.luft && Math.abs(b.vx) < voll * .2 && !b.antritt) { b.antritt = 9; b.vx = r * voll * .7; } b.dir = r; } else b.dir = 0;
+  b.vx += ((block ? 0 : r * voll * (b.antritt > 0 && !b.luft ? 1.18 : 1)) - b.vx) * (b.luft ? r ? .2 : .06 : .34);
+  if (i.b && b.luft && b.vy > -3) b.vy = Math.max(b.vy, SCHNELLFALL);
+  if (!b.luft) b.z = i.b ? 'block' : r ? 'geht' : 'steht';
+  if (b.js > 0 && (!b.luft || b.coyote > 0 || b.spr < spruenge(f))) { const zweit = b.luft && b.coyote <= 0; b.spr = zweit ? Math.max(1, b.spr) + 1 : 1; b.coyote = 0; b.js = 0; b.vy = -Math.sqrt(2 * G * V.sprung * f.k.sprung * KOERPER * (zweit ? .7 : 1)); b.luft = true; b.z = 'luft'; }
+  if (b.js > 0) b.js--;
+  if (b.luft) { b.vy = Math.min(17, b.vy + G * (!i.s && b.vy < 0 ? 1.9 : b.vy > 0 ? FALL : 1)); b.y += b.vy; if (b.coyote > 0) b.coyote--; }
+  b.x = Math.max(X0 + 40, Math.min(X1 - 40, b.x + b.vx));
+  for (const g of F) if (g !== f && !g.weg && !(ffa && g.tot) && g.z !== 'plan' && Math.abs(g.y - b.y) < 50) { const d = g.x - b.x; if (Math.abs(d) < 26) b.x -= (26 - Math.abs(d)) / 4 * (d >= 0 ? 1 : -1); }      // nicht durch den Gegner laufen
+  if (!b.luft && unter(b.x, b.y) !== b.y) { b.luft = true; b.coyote = 7; b.spr = Math.max(b.spr, 1); b.vy = 0; b.z = 'luft'; }
+  const land = y => { b.y = y; b.vy = 0; b.luft = false; b.spr = 0; b.z = 'steht'; };
+  if (b.luft && b.vy > 0 && !(b.durch > 0) && !i.b) for (const p of PLATT) if (b.y >= p.y && b.y - b.vy <= p.y + 1 && Math.abs(b.x - p.x) < p.b + 6) { land(p.y); break; }
+  if (b.luft && b.vy >= 0 && b.y >= BODEN && aufBruecke(b.x)) { if (b.y - b.vy <= BODEN + 6) land(BODEN); else if (b.y > BODEN + 14) { b.x = b.x < 576 ? RL - 2 : RR + 2; b.vx = 0; } }
+}
+function vorhersage(f, s, v, z, neu) {
+  const m = Array.isArray(s.vg) ? s.vg[f.nr] : 0;
+  if (!Array.isArray(m) || m.length < 11 || !(z === 'steht' || z === 'geht' || z === 'luft' || z === 'block') || phase !== 'kampf' || f.weg || !(+v[5] > 0) || f.geld > 0 || v[15] > 0 || f.y > BODEN + 30) { if (V.b) V.aus = 14; V.b = null; return null; }
+  if (s.st > 0 && V.b) return { x: V.b.x + V.dx, y: V.b.y + V.dy };
+  if (neu) {
+    const n = m.map(Number), alt = { x: f.x, y: f.y }, b = { x: n[2] || 0, y: n[3] || 0, vx: n[4] || 0, vy: n[5] || 0, luft: !!n[6], antritt: n[7] | 0, spr: n[8] | 0, coyote: n[9] | 0, durch: n[10] | 0, dir: 0, js: 0, z };
+    V.tempo = +s.et?.[0] || E.tempo; V.sprung = +s.et?.[1] || E.sprung;
+    let bis = n[0] + n[1] - 1; const offen = V.neu.find(q => q > n[0]); if (offen !== undefined) bis = Math.min(bis, offen - 1);      // spaetere Tasten kennt der Gastgeber noch nicht
+    bis = Math.max(N.tick - 30, Math.min(N.tick - 1, bis)); for (let q = bis - 6; q <= bis; q++) { const i = V.t[(q + 64) % 64]; if (i?.n === q && i.h && b.vy >= 0 && !b.luft) b.js = 7 - (bis - q); }
+    for (let q = bis + 1; q < N.tick; q++) { const i = V.t[q % 64]; if (i?.n === q) vorSchritt(b, i, f); }
+    V.b = b; vorSchritt(b, V.t[N.tick % 64], f); V.dx = alt.x + b.vx - b.x; V.dy = alt.y + (b.luft ? b.vy : 0) - b.y; if (Math.abs(V.dx) + Math.abs(V.dy) > 110) V.dx = V.dy = 0;
+  } else if (V.b) vorSchritt(V.b, V.t[N.tick % 64], f); else return null;
+  V.dx *= .8; V.dy *= .7; if (!V.b.luft && Math.abs(V.dy) < 3) V.dy = 0; return { x: V.b.x + V.dx, y: V.b.y + V.dy };
 }
 function gastSchritt() {
   fx = fx.filter(e => ++e.t < e.a.n * 2); if (wackel > 0) wackel *= .86; ph++; teileSchritt(); for (const e of kreiden) { e.x += e.vx; e.y += e.vy || 0; }
   for (const e of krebse) { e.t++; if (e.z < 2) { e.x += e.vx; e.y += e.z ? 0 : e.vy; } } for (const f of F) { for (const n of ['regen', 'belei', 'blase', 'geld', 'gw', 'holo', 'hs']) if (f[n] > 0) f[n]--; for (const s of [0, 1]) if (f.ha[s] > 0 && ++f.ha[s] > HANDENDE) f.ha[s] = 0; }
-  const t = [taste[0].l, taste[0].r, taste[0].b, taste[0].s, taste[0].h, N.z.s, N.z.h, N.z.x, N.z.c, N.z.u].join(); if (t !== N.tAlt || (F[lokalNr()].z === 'turm' || F[lokalNr()].geld > 0) && zeit % 3 === 0) { N.tAlt = t; netzSelbst(); }
+  vorEingabe();
+  const t = [taste[0].l, taste[0].r, taste[0].b, taste[0].s, taste[0].h, N.z.s, N.z.h, N.z.x, N.z.c, N.z.u].join(); if (t !== N.tAlt || (F[lokalNr()].z === 'turm' || F[lokalNr()].geld > 0) && zeit % 3 === 0 || N.tick % 30 === 0) { if (t !== N.tAlt) V.neu.push(N.tick); N.tAlt = t; netzSelbst(); }
   const s = N.alt; if (!s || !Array.isArray(s.f)) return;
-  const neu = s.nr !== N.gez; N.gez = s.nr;
+  const neu = s.nr !== N.gez, sprung = Math.max(1, Math.min(12, s.nr - N.gez || 2)); N.gez = s.nr; N.her = neu ? 0 : (N.her || 0) + 1;
   if (neu) {
     if (['start', 'kampf', 'ende', 'schluss'].includes(s.p)) phase = s.p; ph = Number(s.ph) || 0; ansage = s.a === 'K.o.!' ? 'K.o.!' : 'Abgestürzt!'; wackel = Math.min(9, Number(s.w) || 0);
     if (Array.isArray(s.pk)) punkte = [0, 1, 2, 3].map(i => s.pk[i] | 0);
@@ -1610,11 +1651,16 @@ function gastSchritt() {
   }
   s.f.slice(0, F.length).forEach((v, i) => {
     const f = F[i], mein = i === lokalNr(), fx0 = f.x, inLuft = f.luft, x = +v[0] || 0, y = +v[1] || 0, z = Object.hasOwn(ANIM, v[3]) || v[3] === 'luft' ? v[3] : 'steht', weit = Math.abs(x - f.x) + Math.abs(y - f.y) > 110;
-    f.x += (x - f.x) * (weit ? 1 : .42); f.y += (y - f.y) * (weit ? 1 : .5); f.dir = v[2] < 0 ? -1 : 1; f.vy = +v[6] || 0; f.gr = Math.max(.3, Math.min(1, +v[7] || 1)); f.weg = !!v[8]; if (f.weg && ffa) f.y = Math.min(f.y, H + 400); f.warte = v[9] | 0; f.luft = Math.abs(y - (unter(x, y) ?? 9999)) > 1.5 || z === 'haengt' || z === 'klettert'; { const v = f.x - fx0, d0 = f.vx; f.vx += (Math.max(-9, Math.min(9, v)) - f.vx) * .4; if (!f.luft && f.z === 'geht' && Math.abs(d0) > 1.6 && d0 * f.dir < 0 && !f.brems) f.brems = 7; f.lauf += v * f.dir; }
+    if (neu) { f.zug = f.altX === undefined || weit ? 0 : Math.max(-9, Math.min(9, (x - f.altX) / sprung)); f.altX = x; }
+    const vor = mein && vorhersage(f, s, v, z, neu), k = s.st > 0 ? 0 : Math.min(5, N.her);      // zwischen zwei Meldungen laufen die anderen im gleichen Tempo weiter
+    if (vor) { f.x = vor.x; f.y = vor.y; } else { const zart = mein && V.aus > 0; if (zart) V.aus--; f.x += (x + (mein ? 0 : f.zug * k) - f.x) * (weit ? 1 : zart ? .16 : .42); f.y += (y - f.y) * (weit ? 1 : .5); }
+    f.dir = v[2] < 0 ? -1 : 1; f.vy = +v[6] || 0; f.gr = Math.max(.3, Math.min(1, +v[7] || 1)); f.weg = !!v[8]; if (f.weg && ffa) f.y = Math.min(f.y, H + 400); f.warte = v[9] | 0; f.luft = Math.abs(y - (unter(x, y) ?? 9999)) > 1.5 || z === 'haengt' || z === 'klettert'; { const v = f.x - fx0, d0 = f.vx; f.vx += (Math.max(-9, Math.min(9, v)) - f.vx) * .4; if (!f.luft && f.z === 'geht' && Math.abs(d0) > 1.6 && d0 * f.dir < 0 && !f.brems) f.brems = 7; f.lauf += v * f.dir; }
+    if (vor) { f.vy = V.b.vy; f.luft = V.b.luft; if (V.b.dir) f.dir = V.b.dir; }
     if (neu) { f.schild = Math.min(SCHILD, v[10] | 0); f.slade = (v[11] | 0) * 10; f.ulti = Math.max(0, Math.min(ULTI, (v[14] | 0) * 30)); f.salto = Math.min(40, v[12] | 0); f.stoss = v[13] | 0; } else for (const n of ['schild', 'salto', 'stoss']) if (f[n] > 0) f[n]--;
     if (f.brems > 0) f.brems--; if (f.land > 0) f.land--; if (inLuft && !f.luft && !f.weg) f.land = 9;
     if (f.fpause > 0) f.fpause--; if (z === 'wirbel' && f.z !== z) f.fpause = WIRBELPAUSE;
-    if (z !== f.z) { f.z = z; f.t = v[4] | 0; } else if (neu && Math.abs(f.t - v[4]) > 5) f.t = v[4] | 0; else if (!(s.st > 0)) f.t++;
+    if (vor) { if (V.b.z !== f.z) { f.z = V.b.z; f.t = 0; } else if (!(s.st > 0)) f.t++; }
+    else if (z !== f.z) { f.z = z; f.t = v[4] | 0; } else if (neu && Math.abs(f.t - v[4]) > 5) f.t = v[4] | 0; else if (!(s.st > 0)) f.t++;
     if (neu) { f.spaeh = Math.max(0, Math.min(SPAEHZEIT, v[15] | 0)); if (z === 'turm') { f.sch = v[18] | 0; if (mein && f.kt > 42 && (v[19] | 0) < 30 && f.t > 5) f.ay -= 7; f.kt = Math.max(0, v[19] | 0); f.kx = v[20] | 0; f.ky = v[21] | 0; } } else { if (f.spaeh > 1) f.spaeh--; if (f.kt < 99) f.kt++; }
     if (z === 'turm' && v.length > 17) { const e = f.t < 5 ? 1 : mein ? 0 : .4; if (mein) zielen(f, { l: taste[0].l, r: taste[0].r, b: taste[0].b, halt: !!taste[0].s }); f.zx += ((v[16] | 0) - f.zx) * e; f.zy += ((v[17] | 0) - f.zy) * e; }
     const hp = Math.max(0, Math.min(100, +v[5] || 0)); if (hp !== f.hp) { f.hp = hp; hud(); } if (ffa && hp > 0 && f.gemeldet) { f.gemeldet = false; f.tot = false; }
@@ -1629,7 +1675,7 @@ function netzWache() {
   else netzNeu();
 }
 function netzEnde() {
-  clearInterval(N.uhr); const r = N.raum; if (!r && !N.rolle) return;
+  N.qs = []; V.b = null; V.neu = []; clearInterval(N.uhr); const r = N.raum; if (!r && !N.rolle) return;
   if (N.rolle === 'h') N.lobby?.presence({ offen: null, name: null }).catch(() => {});
   Object.assign(N, { sl: [], ich: 0, na: [], fernM: [], eAltM: [], wegM: {}, raum: null, rolle: null, gegen: null, alt: null, eAlt: null, tAlt: null, gez: null, weg: 0, fern: {} }); try { r?.leave()?.catch?.(() => {}); } catch (e) {}
 }

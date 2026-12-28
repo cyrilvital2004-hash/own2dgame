@@ -85,10 +85,10 @@
       s.onclose = () => { clearTimeout(zu); if (ende || ws !== s) return; ws = null; setTimeout(() => { if (!ws) stand(false); }, 2500); setTimeout(auf, wart); wart = Math.min(5000, wart * 2); };
     }
     const puls = setInterval(() => { if (ws?.readyState === 1 && Date.now() - zuletzt > 5000) { ws.send('.'); zuletzt = Date.now(); } }, 1000);
-    const schluss = () => { if (ende) return; ende = true; clearInterval(puls); clearTimeout(bald); const s = ws; ws = null; try { s?.close(); } catch (e) {} };
+    const schluss = () => { if (ende) return; ende = true; clearInterval(puls); const s = ws; ws = null; try { s?.close(); } catch (e) {} };
     addEventListener('pagehide', schluss); addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { wart = 300; auf(); } }); neu(); auf();
     return { bereit, obj: { name, peers: () => snap, connected: () => an, onPeers(h) { hoerer.add(h); queueMicrotask(() => { if (hoerer.has(h)) h({ peers: snap }); }); return () => hoerer.delete(h); }, onConnection(h) { verb.add(h); queueMicrotask(() => h(an)); return () => verb.delete(h); },
-      async presence(p) { const q = { ...mein }; for (const k in p) if (p[k] === null) delete q[k]; else q[k] = p[k]; mein = q; neu(); if (!bald) bald = setTimeout(sende, 12); }, async leave() { schluss(); } } };
+      async presence(p) { const q = { ...mein }; for (const k in p) if (p[k] === null) delete q[k]; else q[k] = p[k]; mein = q; neu(); if (!bald) { bald = 1; queueMicrotask(sende); } }, async leave() { schluss(); } } };
   }
   let modus = null; const wie = () => modus ||= (async () => { for (let i = 0; i < 3; i++) { try { const a = await fetch(SERVER + '/netz', { cache: 'no-store', signal: AbortSignal.timeout?.(20000) }); if (a.ok && await a.text() === 'netz') return serverRaum; if (a.status === 404 || a.ok) return raum; } catch (e) {} await new Promise(r => setTimeout(r, 1200)); } return raum; })();
   const frist = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]); let halle = null;
