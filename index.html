@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Own 2D Game</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#3b2a20"><meta property="og:title" content="Own 2D Game"><meta property="og:description" content="Pixel-Kampfspiel auf der Brücke von Scuol"><link rel="icon" type="image/png" href="symbol.png"><link rel="apple-touch-icon" href="symbol.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--holz:#3b2a20;--holz2:#5b4231;--rand:#1d1410;--schnee:#fbf6ea;--rot:#d8452f;--gelb:#f2b13a;--inn:#5fb3b1}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--holz);color:var(--schnee);font:500 17px/1.4 "Pixelify Sans",ui-monospace,monospace;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#buehne{position:relative;flex:1;overflow:hidden;background:#3a7cc0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+#hud button{pointer-events:auto}
+.leiste{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:start}
+.leben{height:20px;background:var(--rand);border:3px solid var(--rand);position:relative}
+.leben i{position:absolute;inset:0;background:#4fb35c;transform-origin:left}
+.leben i+i{background:#4fb35c}.leben i:first-child{background:var(--schnee);transition:transform .5s .25s}
+.r .leben i{transform-origin:right}
+.ulti{position:relative;height:16px;margin-top:3px;width:62%;background:var(--rand);border:2px solid var(--rand);overflow:hidden}.ulti[hidden]{display:none}.ulti i{position:absolute;inset:0;background:#3f6fc0;transform-origin:left;transform:scaleX(0)}.ulti span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:12px;font-weight:700;color:var(--schnee)}
+.r .ulti{margin-left:auto}.r .ulti i{transform-origin:right}.ulti.voll i{background:#ffd24a;animation:voll .7s steps(2) infinite}.ulti.voll span{color:var(--rand)}@keyframes voll{50%{background:#fff3c0}}
+.name{display:flex;justify-content:space-between;gap:8px;text-shadow:0 2px 0 var(--rand),0 -2px 0 var(--rand),2px 0 0 var(--rand),-2px 0 0 var(--rand);font-size:17px;margin-top:4px;white-space:nowrap}
+#leiste4{display:none;grid-template-columns:1fr 1fr 150px 1fr 1fr;gap:8px;align-items:start}.ffa #leiste4{display:grid}.ffa .leiste>.l,.ffa .leiste>.r{visibility:hidden;height:0}.ffa .leiste{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));justify-items:center;grid-template-columns:1fr auto 1fr}
+.feld[hidden]{display:none}.feld:nth-child(3){grid-column:4}.feld:nth-child(4){grid-column:5}.feld .n{display:block;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:var(--pf);background:rgba(29,20,16,.8);padding:0 6px;width:fit-content;max-width:100%;margin-bottom:2px}.ffa .feld.ich .n{font-weight:700}
+.feld .l{height:15px;background:var(--rand);border:3px solid var(--rand);outline:2px solid var(--pf)}.feld .l i,.feld .u i{display:block;height:100%;transform-origin:left}.feld .u{height:7px;margin-top:3px;background:var(--rand);border:1px solid var(--rand)}.feld .u i{background:#3f6fc0;transform:scaleX(0)}.feld .u.voll i{background:#ffd24a}.feld .u[hidden]{display:none}
+.feld.raus{opacity:.5}.feld.raus .n{text-decoration:line-through}.hoch #leiste4{grid-template-columns:1fr 1fr;padding-top:52px}.hoch .feld:nth-child(n){grid-column:auto}
+.ffa #s-wahl .unten{grid-template-columns:1fr;gap:8px}.ffa #w-werte{display:flex;flex-wrap:wrap;gap:0 18px}.ffa.zuschauen #tasten{display:none}.dabei{margin:0;font-size:16px}@media (max-height:470px){.ffa .knoepfe button{min-height:42px;padding:0 12px}.ffa #w-art{display:none}}#w-pc[hidden],#warten[hidden]{display:none}#warten{margin:0;padding:10px 16px;background:rgba(29,20,16,.85);border:3px solid var(--rand)}
+.hoch .name{font-size:14px}.hoch #menue{padding:0 8px;font-size:14px}.hoch .leiste{gap:8px}
+.r .name{flex-direction:row-reverse}
+.pkt{display:flex;gap:5px;align-items:center}.pkt b{width:12px;height:12px;background:var(--rand);border:2px solid var(--schnee)}.pkt b.an{background:var(--gelb)}
+#menue{min-height:44px;padding:0 14px;background:var(--holz);border:3px solid var(--rand);box-shadow:inset 0 3px 0 var(--holz2)}
+#ansage{position:absolute;left:0;right:0;top:27%;text-align:center;font-weight:700;font-size:clamp(34px,8vmin,76px);line-height:1.05;text-shadow:0 4px 0 var(--rand),0 -2px 0 var(--rand),3px 0 0 var(--rand),-3px 0 0 var(--rand)}
+#ansage small{display:block;font-size:.4em;font-weight:500;margin-top:8px}
+</style>
+<div id="app">
+ <div id="buehne"><canvas id="bild" role="img" aria-label="Kampf auf der abgebrochenen Brücke über dem Inn"></canvas>
+  <div id="hud"><div id="leiste4"></div><div class="leiste">
+   <div class="l"><div class="leben"><i id="h1b"></i><i id="h1"></i></div><div class="ulti" id="u1" hidden><i></i><span>Ulti</span></div><div class="name"><span><span id="n1">Spieler 1</span><b class="schild" id="s1" title="Kanji-Schild bereit" hidden>守</b></span><span class="pkt" id="p1"><b></b><b></b></span></div></div>
+   <button id="menue" type="button">Einstellen</button>
+   <div class="r"><div class="leben"><i id="h2b"></i><i id="h2"></i></div><div class="ulti" id="u2" hidden><i></i><span>Ulti</span></div><div class="name"><span><b class="schild" id="s2" title="Kanji-Schild bereit" hidden>守</b><span id="n2">Computer</span></span><span class="pkt" id="p2"><b></b><b></b></span></div></div>
+  </div></div>
+  <div id="ansage" aria-live="polite">Lade …</div>
+ </div>
+<style>
+#tasten{display:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.touch #tasten{display:block}
+.t{position:absolute;width:74px;height:74px;padding:0;border-radius:50%;border:3px solid rgba(251,246,234,.85);background:rgba(29,20,16,.42);color:#fff;font-size:15px;line-height:1.1;touch-action:none;text-shadow:0 2px 0 var(--rand)}
+.t.an{background:var(--rot)}.t.warte{opacity:.5}
+#tl,#tr{width:84px;height:84px;font-size:30px}
+#tasten{position:absolute;left:0;right:0;bottom:0;height:0;z-index:2}
+#tl{left:calc(16px + env(safe-area-inset-left));bottom:20px}#tr{left:calc(112px + env(safe-area-inset-left));bottom:20px}
+#ts{right:calc(18px + env(safe-area-inset-right));bottom:18px}#th{right:calc(100px + env(safe-area-inset-right));bottom:18px}
+#tx{right:calc(18px + env(safe-area-inset-right));bottom:102px}#tb{right:calc(100px + env(safe-area-inset-right));bottom:102px}
+#tc{right:calc(59px + env(safe-area-inset-right));bottom:186px}
+.schild{font-weight:700;font-style:normal;color:#0a0a0d;text-shadow:1px 0 #f4f0e4,-1px 0 #f4f0e4,0 1px #f4f0e4,0 -1px #f4f0e4,1px 1px #f4f0e4,-1px -1px #f4f0e4,1px -1px #f4f0e4,-1px 1px #f4f0e4;margin:0 6px}.schild.leer{color:#8c8175;text-shadow:none;opacity:.7}
+.hoch #buehne{flex:none;height:56vh}
+.hoch.touch #app::after{content:"Dreh das Handy quer, dann siehst du mehr.";display:block;text-align:center;padding:18px 16px}
+#tc,#tu{border-color:#ffd24a;color:#ffd24a}.sprinter #tc{border-color:rgba(251,246,234,.85);color:#fff}#tu{right:calc(59px + env(safe-area-inset-right));bottom:186px}
+.sprinter #tc{right:calc(18px + env(safe-area-inset-right));bottom:102px}#joyfeld{display:none;position:absolute;left:0;bottom:0;width:min(46vw,300px);height:min(62vh,270px);touch-action:none;cursor:grab}
+#joy{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:22px;width:150px;height:150px;border-radius:50%;border:4px solid rgba(251,246,234,.85);background:rgba(29,20,16,.42)}
+#joyk{position:absolute;left:39px;top:39px;width:64px;height:64px;border-radius:50%;background:#ffd24a;border:4px solid var(--rand);box-shadow:inset 0 5px 0 #fff3c0}
+#tasten.zielt{display:block}.zielt #joyfeld{display:block}.zielt .t{display:none}
+#tasten.zielt #th{display:block;width:122px;height:122px;right:calc(26px + env(safe-area-inset-right));bottom:30px;font-size:24px;background:var(--rot)}#tasten.zielt #th.an{background:#8e1624}
+#tasten.fliegt{display:block}.fliegt #joyfeld{display:block}.fliegt #tl,.fliegt #tr,.fliegt #ts,.fliegt #tb,.fliegt #tc,.fliegt #tu{display:none}#tasten.fliegt #th{width:112px;height:112px;right:calc(22px + env(safe-area-inset-right));bottom:24px;font-size:20px;background:rgba(46,120,70,.8)}#tasten.fliegt #tx{width:84px;height:84px;right:calc(140px + env(safe-area-inset-right));bottom:84px;font-size:16px;background:rgba(110,120,140,.75)}#tasten.fliegt #th.an,#tasten.fliegt #tx.an{background:var(--rot)}.hoch #tasten.fliegt #tx{right:calc(36px + env(safe-area-inset-right));bottom:150px}
+.t#hl,.t#hr{display:none}.riese #th,.riese #tx,.riese #tu,.riese #tc{display:none}.riese #tb{bottom:18px}#tasten.riese #hl,#tasten.riese #hr{display:block;width:92px;height:92px;bottom:124px;font-size:19px;font-weight:700}#tasten.riese #hr{right:calc(12px + env(safe-area-inset-right));border-color:#8ae8ff;background:rgba(20,116,204,.72)}#tasten.riese #hl{right:calc(114px + env(safe-area-inset-right));border-color:#ffbde0;background:rgba(200,30,130,.72)}#tasten.riese #hl.an{background:#ff4fae}#tasten.riese #hr.an{background:#45d0ff}
+.hoch .sprinter #tc{right:calc(18px + env(safe-area-inset-right));bottom:102px}
+</style>
+ <div id="tasten"><div id="joyfeld"><div id="joy" aria-label="Zielen"><i id="joyk"></i></div></div><button class="t" id="tl" aria-label="Nach links">◀</button><button class="t" id="tr" aria-label="Nach rechts">▶</button><button class="t" id="th">Schlag</button><button class="t" id="ts">Sprung</button><button class="t" id="tb">Block</button><button class="t" id="hl">Links</button><button class="t" id="hr">Rechts</button><button class="t" id="tx">Spezial</button><button class="t" id="tc" hidden>Schild</button><button class="t" id="tu" hidden>Ulti</button></div>
+</div>
+<style>
+#panel{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(20,13,9,.62);padding:12px;overflow:auto}
+#panel[hidden]{display:none}
+.brett{width:min(760px,100%);background:var(--holz);border:4px solid var(--rand);box-shadow:inset 0 4px 0 var(--holz2);padding:18px}
+.brett h1{font-size:30px;line-height:1.05;margin:0 0 12px}
+.sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px 26px}
+.sp label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:8px}.sp output{color:var(--gelb)}
+.sp input{grid-column:1/-1;width:100%;height:28px;accent-color:var(--gelb);margin:0}
+.wahl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;border:0}.wahl legend{padding:0;margin-bottom:6px}
+.brett button{min-height:44px;padding:0 14px;background:var(--holz2);border:3px solid var(--rand)}
+.brett button[aria-pressed=true]{background:var(--inn);color:#10201f}
+.brett #los{background:var(--rot);font-size:21px;font-weight:700;padding:0 26px}
+.fuss{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+kbd{font:inherit;background:var(--rand);padding:0 7px;margin-right:3px}
+.brett p{margin:0 0 7px}
+</style>
+<div id="panel" hidden><div class="brett" role="dialog" aria-modal="true" aria-labelledby="titel">
+ <h1 id="titel">Einstellen</h1>
+ <div class="sp"><div>
+  <p><b>Spieler 1</b></p><p><kbd>A</kbd><kbd>D</kbd> laufen, <kbd>W</kbd> springen</p><p><kbd>F</kbd> Schlag, <kbd>G</kbd> Spezial, <kbd>S</kbd> Block</p><p>Cyril: <kbd>F</kbd> mehrmals für die Schlagserie, <kbd>G</kbd> Kreide, <kbd>E</kbd> oder <kbd>R</kbd> Kanji-Schild (seine Ulti)</p><p>Mattia: <kbd>F</kbd> Doppelmeter, <kbd>G</kbd> Fussball, auch im Sprung, <kbd>S</kbd> Bauplan-Wand, <kbd>R</kbd> Ulti «Ab in den Plan», wenn der Balken voll ist</p><p>Matteo: <kbd>F</kbd> Handstand-Wirbel, <kbd>G</kbd> oder <kbd>E</kbd> Sprint, <kbd>S</kbd> Schelle, <kbd>R</kbd> Ulti «Späher», wenn der Balken voll ist. Im Kirchturm: <kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd> oder der Steuerkreis zum Zielen, <kbd>F</kbd> schiessen</p><p>Enya: <kbd>F</kbd> Filmklappe, zweimal für den Doppelschlag, <kbd>G</kbd> Kamerablitz (blendet den Gegner), <kbd>S</kbd> Reiserucksack, <kbd>R</kbd> Ulti «Sternschnuppen-Krebse», wenn der Balken voll ist. Krebse schüttelst du mit einem Doppelsprung ab</p><p>Peer: <kbd>F</kbd> Aktenkoffer, <kbd>G</kbd> Beleidigung (der Gegner schlägt 4 Sekunden schwächer), <kbd>S</kbd> Rennvelo, <kbd>R</kbd> Ulti «Geldsturm», wenn der Balken voll ist: <kbd>A</kbd><kbd>D</kbd><kbd>W</kbd><kbd>S</kbd> oder der Steuerkreis zum Fliegen, <kbd>F</kbd> Scheine (gedrückt halten), <kbd>G</kbd> Münzen</p><p>Nanes: <kbd>W</kbd> bis zu dreimal springen, <kbd>F</kbd> gedrückt halten für die Spraydose (bis 5 Sekunden, dann lädt sie nach), <kbd>G</kbd> vier Joints, <kbd>S</kbd> DJ-Set. <kbd>R</kbd> Ulti «Riesen-Nanes», wenn der Balken voll ist: <kbd>F</kbd> scratcht mit der linken Hand, <kbd>G</kbd> mit der rechten, am Schluss kommt der Drop. Ausweichen: über die Welle springen</p><p>In der Luft <kbd>S</kbd> (Spieler 2: <kbd>↓</kbd>): schnell fallen</p><p>Plattformen: von unten durchspringen. Zweimal schnell <kbd>S</kbd> (<kbd>↓</kbd>, auf dem Handy «Block»): hinunter</p><p>An der Brückenkante hältst du dich von selbst fest: zur Brücke drücken zieht dich hoch, Springen geht auch, <kbd>S</kbd> lässt los.</p>
+  <p><b>Spieler 2, zu zweit an der Tastatur</b></p><p><kbd>←</kbd><kbd>→</kbd> laufen, <kbd>↑</kbd> springen</p><p><kbd>K</kbd> Schlag, <kbd>L</kbd> Spezial, <kbd>↓</kbd> Block</p><p>Cyril: <kbd>L</kbd> Kreide, <kbd>I</kbd> oder <kbd>O</kbd> Kanji-Schild (seine Ulti)</p><p>Mattia: <kbd>K</kbd> Doppelmeter, <kbd>L</kbd> Fussball, auch im Sprung, <kbd>↓</kbd> Bauplan-Wand, <kbd>O</kbd> Ulti</p><p>Matteo: <kbd>K</kbd> Handstand-Wirbel, <kbd>L</kbd> oder <kbd>I</kbd> Sprint, <kbd>↓</kbd> Schelle, <kbd>O</kbd> Ulti. Im Kirchturm: Pfeiltasten zielen, <kbd>K</kbd> schiessen</p><p>Enya: <kbd>K</kbd> Filmklappe, zweimal für den Doppelschlag, <kbd>L</kbd> Kamerablitz, <kbd>↓</kbd> Reiserucksack, <kbd>O</kbd> Ulti</p><p>Peer: <kbd>K</kbd> Aktenkoffer, <kbd>L</kbd> Beleidigung, <kbd>↓</kbd> Rennvelo, <kbd>O</kbd> Ulti</p><p>Nanes: <kbd>↑</kbd> bis zu dreimal springen, <kbd>K</kbd> halten für die Spraydose, <kbd>L</kbd> vier Joints, <kbd>↓</kbd> DJ-Set. <kbd>O</kbd> Ulti, dann <kbd>K</kbd> linke Hand, <kbd>L</kbd> rechte Hand</p>
+  <p>In der Luft kannst du noch ein zweites Mal springen.</p><p>Alle gegen alle: jeder hat nur ein Leben. Wer raus ist, schaut zu, der Letzte gewinnt.</p>
+ </div><div id="regler"></div></div>
+ <div class="fuss"><button type="button" id="los">Weiterspielen</button><button type="button" id="neu">Kampf neu starten</button><button type="button" id="heim">Hauptmenü</button><button type="button" id="std">Standardwerte</button><button type="button" id="voll">Vollbild</button><button type="button" id="ton" aria-pressed="true">Ton an</button></div>
+</div></div>
+<style>
+body:not([data-szene=kampf]) #hud,body:not([data-szene=kampf]) #ansage,body:not([data-szene=kampf]) #tasten{display:none}
+body:not([data-szene=kampf]).hoch #buehne{flex:1}body:not([data-szene=kampf]).hoch #app::after{display:none!important}
+.schirm{position:fixed;inset:0;z-index:3;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));overflow:auto}
+.schirm[hidden],#schluss[hidden]{display:none}
+.schirm button,#schluss button{min-height:48px;padding:0 18px;background:var(--holz2);border:3px solid var(--rand);box-shadow:inset 0 3px 0 rgba(251,246,234,.16)}
+.schirm button:hover:not(:disabled),#schluss button:hover{background:#735541}
+.schirm button.haupt,#schluss button.haupt{background:var(--rot);font-weight:700;font-size:20px}.schirm button.haupt:hover:not(:disabled){background:#e65a43}
+.schirm button:disabled{opacity:.6;cursor:default}
+.gross{margin:0;font-weight:700;line-height:1;font-size:clamp(40px,11vmin,92px);text-shadow:0 5px 0 var(--rand),0 -3px 0 var(--rand),4px 0 0 var(--rand),-4px 0 0 var(--rand)}
+#s-titel{display:flex;flex-direction:column;gap:clamp(12px,4vmin,34px);align-items:flex-start;justify-content:center;padding-left:max(6vw,18px)}
+#s-titel nav{display:grid;gap:10px;width:min(330px,100%)}#s-titel nav button{text-align:left}
+.touch #b-zwei{display:none}
+#meldung{margin:0;background:var(--rand);padding:0 10px}#meldung:empty{display:none}#vb-text{margin:0;background:var(--rand);padding:4px 10px;max-width:560px}#vb-text[hidden]{display:none}#b-voll{display:none}.touch #b-voll{display:block}
+@media (max-height:470px){#s-titel nav{grid-template-columns:1fr 1fr;width:min(560px,100%)}}
+</style>
+<main class="schirm" id="s-titel" hidden><h1 class="gross">Own 2D Game</h1><p id="meldung" role="status"></p><p id="vb-text" hidden>Vollbild geht hier nicht. Öffne den Link im Browser (zum Beispiel Chrome) statt in der App.</p>
+ <nav><button type="button" class="haupt" id="b-cpu">Gegen den Computer</button><button type="button" class="haupt" id="b-online">Online gegen Kollegen</button><button type="button" class="haupt" id="b-ffa">Alle gegen alle</button><button type="button" id="b-zwei">Zu zweit an einer Tastatur</button><button type="button" id="b-still">Üben</button><button type="button" id="b-voll">Vollbild</button></nav></main>
+<style>
+#s-wahl{display:flex;flex-direction:column;gap:12px;justify-content:space-between;pointer-events:none}#s-wahl>*{pointer-events:auto}
+#s-wahl .oben{display:grid;gap:10px;justify-items:center}
+#w-titel{font-size:clamp(26px,6.4vmin,48px)}
+#karten{display:grid;grid-template-columns:repeat(6,minmax(0,116px));gap:8px;justify-content:center;width:100%}
+.schirm .karte{display:grid;justify-items:center;align-content:end;gap:0;padding:4px 2px 2px;min-height:0;background:var(--holz);border:4px solid var(--rand);font-size:15px;overflow:hidden}
+.karte canvas{width:100%;height:auto;aspect-ratio:40/36;image-rendering:pixelated;background:#3a7cc0}
+.schirm .karte.eins{border-color:#f2b13a}.schirm .karte.zwei{border-color:#6fd0cc}.schirm .karte.eins.zwei{border-color:#f2b13a #6fd0cc #6fd0cc #f2b13a}
+.karte.frei{place-content:center;text-align:center;opacity:.72;border-style:dashed}
+#s-wahl .unten{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;background:rgba(29,20,16,.82);border:3px solid var(--rand);padding:10px 14px;width:min(900px,100%);align-self:center}
+#w-name{font-size:24px;font-weight:700;line-height:1.1}#w-info{margin:4px 0 0;color:var(--gelb)}#w-info:empty{display:none}
+#w-werte{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:2px 16px;margin-top:4px;font-size:15px}
+#w-werte div{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px}#w-werte i{height:9px;background:var(--rand);display:block}#w-werte i b{display:block;height:100%;background:var(--inn)}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){#karten{grid-template-columns:repeat(3,minmax(0,104px))}#s-wahl .unten{grid-template-columns:1fr}.knoepfe{justify-content:stretch}.knoepfe button{flex:1}}
+@media (max-height:470px){#karten{grid-template-columns:repeat(6,minmax(0,84px))}.schirm .karte{font-size:13px}#s-wahl .oben{gap:5px}#s-wahl .unten{padding:6px 12px}}
+</style>
+<main class="schirm" id="s-wahl" hidden><div class="oben"><h2 class="gross" id="w-titel">Wähle deine Figur</h2><button type="button" id="w-andere" hidden></button><button type="button" id="w-link" hidden>Freunde einladen: Link schicken</button><div id="karten"></div></div>
+ <div class="unten"><div><div><span id="w-name"></span> &nbsp;<span id="w-art"></span></div><div id="w-werte"></div><p id="w-info" role="status"></p></div>
+ <div class="knoepfe"><button type="button" id="w-zurueck">Zurück</button><button type="button" id="w-pc" hidden></button><button type="button" id="w-zufall">Zufall</button><button type="button" class="haupt" id="w-los">Weiter</button></div></div></main>
+<style>
+#s-online{display:grid;place-items:center}.kasten{background:var(--holz);border:4px solid var(--rand);box-shadow:inset 0 4px 0 var(--holz2);padding:18px;width:min(520px,100%);display:grid;gap:12px}
+.kasten h2{margin:0;font-size:32px;line-height:1.05}.kasten p{margin:0}.kasten label{display:grid;gap:4px}
+.kasten input{min-height:46px;background:var(--rand);border:3px solid var(--holz2);padding:0 12px;font-size:18px;width:100%}
+#o-liste{display:grid;gap:8px}#s-online .reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#o-lage:empty{display:none}#o-lage{padding:8px 12px;border-left:6px solid #8b8790;background:rgba(29,20,16,.55)}#o-lage.an{border-color:#5fd06a}#o-lage.allein{border-color:#ffd24a}#o-lage.aus{border-color:#ff5a4a}#w-andere[hidden],#w-link[hidden]{display:none}#o-text:empty{display:none}@media (max-height:470px){#s-online h2{display:none}.kasten{gap:8px;padding:10px 14px;width:min(700px,100%)}#s-online label{grid-template-columns:auto 1fr;align-items:center;gap:12px}.kasten input{min-height:40px}#o-lage{padding:5px 10px}#s-online p{font-size:14px;line-height:1.3}#s-online .reihe button{font-size:15px;padding:0 10px;min-height:44px}}#w-link{display:block;margin:0 auto 8px;min-height:42px;background:#1a5fa8!important;font-weight:700}#w-andere{display:block;margin:0 auto 8px;background:#1e7a4e!important;font-weight:700}
+claude-share{--claude-color:#fbf6ea;--claude-background:#5b4231;--claude-height:48px;--claude-radius:0px}
+body.sieg #hud .leiste,body.sieg #leiste4,body.sieg #tasten{display:none!important}#schluss{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));z-index:3;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 14px}
+
+@media (max-height:360px) and (orientation:landscape){
+#hud{padding-top:max(5px,env(safe-area-inset-top))}.leben{height:13px;border-width:2px}.ulti{height:9px;margin-top:2px;border-width:1px}.ulti span{display:none}.name{font-size:13px;margin-top:1px}.pkt b{width:9px;height:9px}#menue{min-height:32px;padding:0 9px;font-size:13px;border-width:2px}
+.ffa .leiste{top:max(5px,env(safe-area-inset-top))}#leiste4{grid-template-columns:1fr 1fr 96px 1fr 1fr}.feld .n{font-size:12px}.feld .l{height:10px;border-width:2px;outline-width:1px}.feld .u{height:5px;margin-top:2px}
+.t{width:58px;height:58px;font-size:12px;border-width:2px;background:rgba(29,20,16,.3)}#tl,#tr{width:68px;height:68px;font-size:24px}#tl{left:calc(10px + env(safe-area-inset-left));bottom:10px}#tr{left:calc(88px + env(safe-area-inset-left));bottom:10px}
+#ts{right:calc(10px + env(safe-area-inset-right));bottom:10px}#th{right:calc(76px + env(safe-area-inset-right));bottom:10px}#tx,.sprinter #tc{right:calc(10px + env(safe-area-inset-right));bottom:76px}#tb{right:calc(76px + env(safe-area-inset-right));bottom:76px}#tc,#tu{right:calc(43px + env(safe-area-inset-right));bottom:142px}.riese #tb{bottom:10px}#tasten.riese #hl,#tasten.riese #hr{width:78px;height:78px;bottom:92px;font-size:16px}#tasten.riese #hr{right:calc(6px + env(safe-area-inset-right))}#tasten.riese #hl{right:calc(92px + env(safe-area-inset-right))}
+#joy{width:126px;height:126px;left:calc(14px + env(safe-area-inset-left));bottom:12px}#joyk{left:29px;top:29px;width:60px;height:60px}#tasten.zielt #th{width:96px;height:96px;font-size:20px;right:calc(16px + env(safe-area-inset-right));bottom:16px}#tasten.fliegt #th{width:92px;height:92px;font-size:17px;right:calc(14px + env(safe-area-inset-right));bottom:14px}#tasten.fliegt #tx{width:70px;height:70px;font-size:14px;right:calc(112px + env(safe-area-inset-right));bottom:62px}
+#ansage{top:22%;font-size:30px}.schirm{padding-top:8px;padding-bottom:8px}#s-titel{gap:8px}#s-titel .gross{font-size:34px}#s-titel nav{grid-template-columns:1fr 1fr 1fr;width:min(720px,100%)}#s-titel nav button{min-height:44px;font-size:16px;padding:0 12px}
+#w-titel{font-size:22px}#karten{grid-template-columns:repeat(6,minmax(0,68px))}.schirm .karte{font-size:11px;border-width:3px}#s-wahl{gap:4px}#s-wahl .unten{padding:4px 10px;gap:4px 12px}#w-name{font-size:18px}.dabei,#w-info,#w-werte{font-size:13px}#w-info{margin:0}.knoepfe button.haupt{font-size:16px}.schirm .knoepfe button{min-height:40px}
+.kasten{padding:10px 14px;gap:6px}.kasten h2{font-size:22px}.schirm .kasten button,.kasten input{min-height:42px}}
+</style>
+<main class="schirm" id="s-online" hidden><div class="kasten"><h2>Online spielen</h2>
+ <label>Dein Name<input type="text" id="o-name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Spitzname"></label>
+ <p id="o-text" role="status"></p><p id="o-lage" role="status"></p><div id="o-liste"></div><p id="o-leer">Gerade ist kein Spiel offen. Einer von euch wählt «Neues Spiel», die anderen warten hier, bis es erscheint.</p>
+ <div class="reihe"><button type="button" class="haupt" id="o-neu">Neues Spiel: 1 gegen 1</button><button type="button" class="haupt" id="o-neu4">Neues Spiel: alle gegen alle (bis 4)</button><button type="button" id="o-zurueck">Zurück</button></div></div></main>
+<div id="schluss" hidden><p id="warten" hidden>Der Gastgeber startet die nächste Runde.</p><button type="button" class="haupt" id="nochmal">Nochmal</button><button type="button" id="andere">Andere Figuren</button><button type="button" id="haupt">Hauptmenü</button></div>
+<script src="netz.js"></script><script src="spiel.js"></script>
+</body></html>
