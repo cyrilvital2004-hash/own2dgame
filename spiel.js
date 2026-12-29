@@ -147,6 +147,13 @@ function joyZug(e) {
 $('joyfeld').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'touch') touchAn(); joy.id = e.pointerId; try { $('joyfeld').setPointerCapture(e.pointerId); } catch (x) {} joyZug(e); });
 $('joyfeld').addEventListener('pointermove', e => { if (e.pointerId === joy.id) joyZug(e); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('joyfeld').addEventListener(n, e => { if (e.pointerId === joy.id) { joy.id = null; joyZeig(0, 0); } });
+// iPhone: Safari zoomt bei schnellem Doppeltippen und mit zwei Fingern, auch wenn die Seite es verbietet. Im Kampf gehoert jede Beruehrung dem Spiel
+const FEST = { passive: false }, knopf = e => e.target.closest?.('button:not(.t),input,a');
+document.addEventListener('touchstart', e => { if (szene === 'kampf' && $('panel').hidden && !knopf(e) && e.cancelable) e.preventDefault(); }, FEST);
+document.addEventListener('touchmove', e => { if ((e.touches.length > 1 || szene === 'kampf' && $('panel').hidden) && e.cancelable) e.preventDefault(); }, FEST);
+for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), FEST);
+{ const m = document.querySelector('meta[name=viewport]'), w = m?.content; let z = 0;      // doch vergroessert: Ansicht zuruecksetzen
+  if (m) window.visualViewport?.addEventListener('resize', () => { if (visualViewport.scale < 1.02 || z) return; z = setTimeout(() => { m.content = w + ',shrink-to-fit=no'; setTimeout(() => { m.content = w; scrollTo(0, 0); z = 0; }, 60); }, 120); }); }
 addEventListener('contextmenu', e => { if (e.target.closest('.t,canvas')) e.preventDefault(); });
 // ---------- Figuren ----------
 const ANIM = { steht: [0, 2, 16], spruehen: [6, 4, 5], geht: [2, 4, 6], schlag: [6, 4, 5], hoch: [10, 1, 9], faellt: [11, 1, 9], weh: [12, 2, 5], aus: [14, 4, 9], block: [18, 1, 9], spezial: [20, 3, 11], schlag2: [6, 4, 5], schlag3: [6, 4, 5], wurf: [6, 4, 5], schuss: [6, 4, 5], luftschuss: [6, 4, 5], haengt: [11, 1, 9], klettert: [10, 1, 9], holo: [18, 1, 9], ulti: [18, 1, 9], ulti2: [18, 1, 9], plan: [12, 1, 9], ruf: [6, 4, 5], sprint: [6, 4, 5], wirbel: [6, 4, 5], blitz: [6, 4, 5], wandel: [0, 1, 9], absprung: [10, 1, 9], turm: [0, 1, 9], rueck: [10, 1, 9], krebse: [18, 1, 9], spruch: [6, 4, 5], anzug: [0, 1, 9], geld: [10, 1, 9] };

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Own 2D Game</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#3b2a20"><meta property="og:title" content="Own 2D Game"><meta property="og:description" content="Pixel-Kampfspiel auf der Brücke von Scuol"><link rel="icon" type="image/png" href="symbol.png"><link rel="apple-touch-icon" href="symbol.png">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--holz:#3b2a20;--holz2:#5b4231;--rand:#1d1410;--schnee:#fbf6ea;--rot:#d8452f;--gelb:#f2b13a;--inn:#5fb3b1}
 [hidden]{display:none!important}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;height:100%;background:var(--holz);color:var(--schnee);font:500 17px/1.4 "Pixelify Sans",ui-monospace,monospace;overflow:hidden;overscroll-behavior:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
