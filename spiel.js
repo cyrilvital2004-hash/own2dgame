@@ -26,7 +26,7 @@ const K = [
   { name: 'Nanes', art: 'Spraydose, Joints und DJ-Set', bild: 'figur-nanes', w: 192, kopf: [75, 12], tempo: 1.15, sprung: 1.04, kraft: 1.1, leben: 1.25, reich: -4, eigen: true, spruenge: 3, rauch: true, spray: true, wurf: true, joints: true, dj: true, nah: 100, ulti: true, holo: true }
 ];
 const spruenge = f => f.k.spruenge || 2;                 // Spruenge bis zur Landung, nur Nanes hat drei
-const SPRAY = 112, TANK = 300, SPRAYTAKT = 10, SPRAYS = 1.8, ZUCK = 3, KLEBT = .85, LADEN = 1.5;      // Spraydose: Reichweite wie der Doppelmeter, 5 Sekunden Farbe, alle 10 Schritte Schaden, jeder ZUCK-te Treffer laesst zurueckzucken, nasse Farbe bremst (KLEBT)
+const SPRAY = 112, TANK = 300, SPRAYTAKT = 10, SPRAYS = 2.34, ZUCK = 3, KLEBT = .85, LADEN = 1.5;      // Spraydose: Reichweite wie der Doppelmeter, 5 Sekunden Farbe, alle 10 Schritte Schaden, jeder ZUCK-te Treffer laesst zurueckzucken, nasse Farbe bremst (KLEBT)
 const METER = 112;                                       // Reichweite des Doppelmeters, Faustschlag rund 60
 const KLAPPENPAUSE = 46;                                 // Filmklappe: neue Serie fruehestens nach 0.75 Sekunden
 const BLITZWEIT = 230, BLITZPAUSE = 360, BLITZT = 14;    // Kamerablitz: Reichweite, Pause (6 Sekunden), Ausloesen
@@ -171,13 +171,13 @@ const NN = {steh0:0,steh1:1,blinzel:2,geh0:3,geh1:4,geh2:5,geh3:6,geh4:7,geh5:8,
 // Treffer: s Schaden, k Rueckstoss, vy Hub, d Dauer der Benommenheit, st Zeitstopp, w Wackeln
 const ARTEN = {
   kugel: { s: 23.75, k: 1.5, vy: -3.4, d: 34, st: 14, w: 8, gross: true },
-  wirbel: { s: 11, k: 2.8, vy: -3.4, d: 28, st: 7, w: 5, gross: true }, wort: { s: 6, k: 1.7, vy: -1.4, d: 17, st: 3, w: 2 }, sprint: { s: 9, k: 3, vy: -3.6, d: 26, st: 7, w: 5, gross: true }, meter: { s: 5, k: 2, vy: -1.4, d: 15, st: 4, w: 2 }, schlag: { s: 7, k: 2.4, vy: -1.8, d: 18, st: 5, w: 3 }, spezial: { s: 15, k: 4, vy: -4.2, d: 34, st: 9, w: 7, gross: true },
+  wirbel: { s: 16.5, k: 2.8, vy: -3.4, d: 28, st: 7, w: 5, gross: true }, wort: { s: 6, k: 1.7, vy: -1.4, d: 17, st: 3, w: 2 }, sprint: { s: 13.5, k: 3, vy: -3.6, d: 26, st: 7, w: 5, gross: true }, meter: { s: 5, k: 2, vy: -1.4, d: 15, st: 4, w: 2 }, schlag: { s: 7, k: 2.4, vy: -1.8, d: 18, st: 5, w: 3 }, spezial: { s: 15, k: 4, vy: -4.2, d: 34, st: 9, w: 7, gross: true },
   faust1: { s: 5, k: .7, vy: 0, d: 20, st: 4, w: 2 }, faust2: { s: 5, k: .7, vy: 0, d: 20, st: 4, w: 2 }, faust3: { s: 10, k: 2.9, vy: -4.6, d: 28, st: 8, w: 5, gross: true },
   kreide: { s: 3, k: .5, vy: 0, d: 9, st: 1, w: 1 },
   klappe: { s: 7.2, k: .8, vy: 0, d: 24, st: 5, w: 3 }, klappe2: { s: 8.8, k: 3, vy: -3, d: 26, st: 8, w: 5, gross: true }, blitz: { s: 9.2, k: .3, vy: 0, d: 117, st: 3, w: 2 },      // blitz: wenig Schaden, lange geblendet
   sturm: { s: 4, k: 2.4, vy: -4.6, d: 20, st: 4, w: 3 }, koffer: { s: 11.5, k: 2.7, vy: -2.4, d: 24, st: 7, w: 4 }, spruch: { s: 6.5, k: 1.2, vy: 0, d: 26, st: 3, w: 2 },
   joint: { s: 3, k: .6, vy: 0, d: 10, st: 1, w: 1 },
-  spray: { s: 4, k: .7, vy: 0, d: 14, st: 2, w: 1 },
+  spray: { s: 5.2, k: .7, vy: 0, d: 14, st: 2, w: 1 },
   bass: { s: 9.46, k: 1.1, vy: -3, d: 22, st: 3, w: 3 }, drop: { s: 22, k: 2.2, vy: -5.2, d: 32, st: 8, w: 9, gross: true },
   ball: { s: 8, k: 2.2, vy: -2.4, d: 20, st: 4, w: 3 }, kick: { s: 7, k: 2.4, vy: -3, d: 22, st: 6, w: 4, gross: true },
   ulti: { s: 27, k: 2.2, vy: -6.5, d: 40, st: 10, w: 9, gross: true }
