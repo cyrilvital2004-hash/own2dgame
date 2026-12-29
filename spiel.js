@@ -1500,7 +1500,7 @@ setInterval(lage, 1500);
 // Eigene Webseite: Einladungslink verschicken und ueber den Link direkt ins Spiel
 $('w-link').addEventListener('click', async () => {
   const u = location.origin + location.pathname + '?spiel=' + N.code + (ffa ? '4' : ''), b = $('w-link'), sag = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Freunde einladen: Link schicken'; }, 2500); };
-  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Own 2D Game', text: 'Komm in mein Spiel!', url: u }); else { await navigator.clipboard.writeText(u); sag('Link kopiert!'); } } catch (e) { if (e?.name !== 'AbortError') prompt('Diesen Link schicken:', u); }
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Scuol Smash', text: 'Komm in mein Spiel!', url: u }); else { await navigator.clipboard.writeText(u); sag('Link kopiert!'); } } catch (e) { if (e?.name !== 'AbortError') prompt('Diesen Link schicken:', u); }
 });
 async function perLink() {
   const m = window.NETZ && /^([a-z]{5})(4?)$/.exec(new URLSearchParams(location.search).get('spiel') || ''); if (!m) return; history.replaceState(null, '', location.pathname);

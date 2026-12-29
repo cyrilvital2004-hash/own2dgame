@@ -1,4 +1,4 @@
-# Own 2D Game
+# Scuol Smash
 
 Ein Pixel-Kampfspiel im Browser. Lizenzen der verwendeten Teile: LIZENZEN.txt
 
